@@ -213,10 +213,12 @@ class DepotManifest(object):
 
         try:
             for m in self.payload.mappings:
-                m.filename = symmetric_decrypt(b64decode(m.filename), depot_key)
+                m.filename = symmetric_decrypt(b64decode(m.filename), depot_key).rstrip(b'\x00')
 
                 if m.linktarget:
-                    m.linktarget = symmetric_decrypt(b64decode(m.linktarget), depot_key)
+                    m.linktarget = symmetric_decrypt(
+                        b64decode(m.linktarget), depot_key
+                    ).rstrip(b'\x00')
         except Exception:
             raise RuntimeError("Unable to decrypt filename for depot manifest")
 
