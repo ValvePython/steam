@@ -182,7 +182,10 @@ class SteamAuthenticator(object):
 
         :raises: :class:`SteamAuthenticatorError`
         """
-        if not self.has_phone_number():
+        # has_phone_number() returns a dict; a failed check (e.g. Steam
+        # returning a non-JSON error page) or an account without a phone
+        # must not be treated as having a verified phone number.
+        if not self.has_phone_number().get('has_phone'):
             raise SteamAuthenticatorError("Account doesn't have a verified phone number")
 
         resp = self._send_request('AddAuthenticator', {
@@ -446,8 +449,10 @@ class SteamAuthenticator(object):
                                  'sessionid': sess.cookies.get('sessionid', domain='steamcommunity.com'),
                                  },
                              timeout=15).json()
-        except:
-            return {'success': False}
+        except (ValueError, requests.exceptions.RequestException):
+            # Steam sometimes replies with a non-JSON (HTML) error page,
+            # which makes .json() raise JSONDecodeError (a ValueError).
+            return {'success': False, 'has_phone': False}
 
         return resp
 
